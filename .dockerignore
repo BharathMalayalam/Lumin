@@ -1,0 +1,10 @@
+.env
+.env.example
+hf_cache/
+fine_tuned_model/
+mistral_models/
+dataset.jsonl
+*.log
+.git/
+__pycache__/
+*.pyc

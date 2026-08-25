@@ -1,0 +1,22 @@
+# Qwen / OpenRouter API Configuration
+QWEN_API_KEY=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
+
+# Base URL for OpenRouter Qwen API
+QWEN_BASE_URL=https://openrouter.ai/api/v1
+
+# Local Mistral Inference Server URL
+LOCAL_MISTRAL_URL=http://localhost:8000/v1
+
+# Default Qwen Model on OpenRouter
+DEFAULT_QWEN_MODEL=qwen/qwen-2.5-72b-instruct
+
+# Anthropic Claude API Configuration (Optional)
+ANTHROPIC_API_KEY=
+
+# Default Provider: qwen or anthropic
+DEFAULT_PROVIDER=qwen
+
+# Force Hugging Face cache and downloads to D: drive
+HF_HOME=D:/Lumin/hf_cache
+TRANSFORMERS_CACHE=D:/Lumin/hf_cache
+HF_DATASETS_CACHE=D:/Lumin/hf_cache/datasets

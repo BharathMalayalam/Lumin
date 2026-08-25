@@ -1,0 +1,64 @@
+services:
+  mistral-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # CPU torch by default. For CUDA: set TORCH_INDEX_URL=https://download.pytorch.org/whl/cu121
+        TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cpu}
+    container_name: lumin-mistral-server
+    ports:
+      - "8010:8000"
+    environment:
+      - PORT=8000
+      - MISTRAL_MODEL_DIR=/app/mistral_models/7B-Instruct-v0.3
+      - HF_HOME=/app/hf_cache
+      - HF_HUB_OFFLINE=1
+      - TRANSFORMERS_OFFLINE=1
+      - QWEN_API_KEY=${QWEN_API_KEY:-}
+      - QWEN_BASE_URL=${QWEN_BASE_URL:-https://openrouter.ai/api/v1}
+    volumes:
+      - lumin_mistral_data:/app/mistral_models
+      - ./fine_tuned_model:/app/fine_tuned_model
+      - ./hf_cache:/app/hf_cache
+    restart: unless-stopped
+    # Uncomment for GPU inference (requires NVIDIA Container Toolkit):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  model-downloader:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cpu}
+    container_name: lumin-model-downloader
+    command: ["python", "download_mistral.py"]
+    environment:
+      - MISTRAL_MODEL_DIR=/app/mistral_models/7B-Instruct-v0.3
+    volumes:
+      - lumin_mistral_data:/app/mistral_models
+    profiles:
+      - setup
+
+  ollama-server:
+    image: ollama/ollama:latest
+    container_name: lumin-ollama-server
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    profiles:
+      - ollama
+
+volumes:
+  lumin_mistral_data:
+    name: lumin_mistral_data
+  ollama_data:
+    name: lumin_ollama_data
