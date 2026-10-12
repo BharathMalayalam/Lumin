@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sys
 import urllib.request
 import urllib.error
@@ -62,6 +63,34 @@ def resolve_cached_repo_dir(repo_id):
 
 GLOBAL_MODEL = None
 GLOBAL_TOKENIZER = None
+
+# Trim rambling output back to roughly the input length at sentence boundaries.
+# The small fine-tuned model tends to keep generating long past the draft, so this
+# keeps the rewrite close in size to the original instead of bloating it.
+def trim_to_input_length(text, messages, ratio=1.15, min_words=20):
+    user_text = ""
+    for msg in messages:
+        if msg.get('role') == 'user':
+            user_text = msg.get('content', '')
+    input_words = len(user_text.split()) if user_text else 0
+    if input_words < min_words:
+        return text
+    out_words = len(text.split())
+    if out_words <= int(input_words * ratio):
+        return text
+    target = int(input_words * ratio)
+    sents = re.split(r'(?<=[.!?])\s+', text.strip())
+    kept = []
+    count = 0
+    for s in sents:
+        w = len(s.split())
+        if count + w > target and kept:
+            break
+        if not re.match(r'^.*[.!?]$', s.strip()):
+            continue
+        kept.append(s)
+        count += w
+    return ' '.join(kept).strip() if kept else text
 
 class MistralServerHandler(BaseHTTPRequestHandler):
     def _send_cors_headers(self):
@@ -288,7 +317,7 @@ def generate_mistral_response(messages, max_tokens=1000, temperature=0.7):
                 
             outputs = GLOBAL_MODEL.generate(**inputs, max_new_tokens=max_tokens, temperature=temperature, do_sample=True, eos_token_id=GLOBAL_TOKENIZER.eos_token_id)
             result = GLOBAL_TOKENIZER.decode(outputs[0][inputs.input_ids.shape[1]:], skip_special_tokens=True)
-            return result.strip(), None
+            return trim_to_input_length(result.strip(), messages), None
 
         # Fallback to mistral_inference for native snapshot
         from mistral_inference.transformer import Transformer
